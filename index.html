@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>সোলার ROI ক্যালকুলেটর — ছাদের সোলার কত দিনে উঠবে? | solar-roi-bd</title>
+<meta name="description" content="ঢাকার ছাদে সোলার বসালে মাসে কত বাঁচবে, কত বছরে খরচ উঠবে — আনুমানিক হিসাব। সব ধারণা যাচাই করে নেওয়ার পরামর্শসহ।">
+<meta property="og:title" content="সোলার ROI ক্যালকুলেটর — বাংলাদেশ">
+<meta property="og:description" content="ছাদের সোলার: মাসিক সাশ্রয়, পেব্যাক সময়, ২৫ বছরের সাশ্রয় ও CO₂ হিসাব।">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============ Tokens (Figma design-system thinking: semantic tokens only) ============ */
+:root{
+  --bg:#FFFBEB;            /* cream canvas */
+  --surface:#FFFFFF;
+  --surface-warm:#FFF7D6;  /* sunlit card */
+  --surface-green:#EAF5EC; /* leaf tint */
+  --ink:#1C2B1A;           /* deep leaf ink */
+  --ink-2:#4B5A48;         /* secondary text */
+  --ink-3:#7A8778;         /* muted text */
+  --line:rgba(28,43,26,.12);
+  --accent:#D97706;        /* amber sun */
+  --accent-deep:#92400E;   /* amber text on light (4.5:1+) */
+  --accent-soft:#FDEBC8;
+  --green:#15803D;         /* deep leaf green */
+  --green-deep:#14532D;
+  --green-soft:#DCF2E3;
+  --good:#15803D;
+  --warn:#B45309;
+  --radius-card:16px;
+  --radius-inner:12px;
+  --radius-control:10px;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+  --space-5:20px; --space-6:24px; --space-8:32px; --space-12:48px;
+  --ease:cubic-bezier(.22,.8,.3,1);
+  --dur-fast:150ms; --dur-med:280ms;
+  --font-display:"Baloo Da 2","Hind Siliguri",system-ui,sans-serif;
+  --font-body:"Hind Siliguri","Baloo Da 2",system-ui,sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+[data-theme="dark"]{
+  --bg:#121A10;
+  --surface:#1A2417;
+  --surface-warm:#241F10;
+  --surface-green:#16241A;
+  --ink:#F2F5EC;
+  --ink-2:#B9C4B2;
+  --ink-3:#8A9784;
+  --line:rgba(242,245,236,.14);
+  --accent:#F59E0B;
+  --accent-deep:#FBBF24;
+  --accent-soft:#33270A;
+  --green:#4ADE80;
+  --green-deep:#86EFAC;
+  --green-soft:#122B1A;
+  --good:#4ADE80;
+  --warn:#FBBF24;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font-body);
+  background:var(--bg);
+  color:var(--ink);
+  font-size:16px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--accent-soft);color:var(--ink)}
+a{color:var(--green);text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,h3{font-family:var(--font-display);line-height:1.25;font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--ink-3)}
+
+/* ============ Top bar ============ */
+.topbar{
+  position:sticky;top:0;z-index:20;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-inner{
+  max-width:1120px;margin:0 auto;padding:12px 24px;
+  display:flex;align-items:center;gap:12px;
+}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:20px;color:var(--ink)}
+.brand svg{flex:none}
+.brand small{font-family:var(--font-body);font-weight:500;font-size:13px;color:var(--ink-3)}
+.topbar nav{margin-left:auto;display:flex;align-items:center;gap:4px}
+.topbar nav a{color:var(--ink-2);font-size:15px;padding:8px 12px;border-radius:8px}
+.topbar nav a:hover{background:var(--surface-warm);color:var(--ink);text-decoration:none}
+.theme-btn{
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  font-family:var(--font-body);font-size:14px;padding:8px 12px;border-radius:10px;
+  cursor:pointer;transition:background-color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease);
+}
+.theme-btn:hover{background:var(--surface-warm)}
+
+/* ============ Hero ============ */
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.hero{
+  display:grid;grid-template-columns:1.15fr .85fr;gap:48px;
+  padding:48px 0 32px;align-items:center;
+}
+.hero-eyebrow{
+  display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;
+  color:var(--green-deep);margin-bottom:16px;
+}
+.hero-eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.hero h1{font-size:clamp(32px,4.4vw,52px);font-weight:600;letter-spacing:-.01em}
+.hero h1 .sun-word{color:var(--accent-deep);position:relative;white-space:nowrap}
+.hero h1 .sun-word::after{
+  content:"";position:absolute;left:0;right:0;bottom:2px;height:6px;
+  background:var(--accent-soft);border-radius:3px;z-index:-1;
+}
+.hero p.lede{font-size:18px;color:var(--ink-2);margin-top:16px;max-width:56ch}
+.hero-actions{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;border:none;cursor:pointer;
+  font-family:var(--font-body);font-size:16px;font-weight:600;
+  padding:12px 20px;border-radius:var(--radius-control);
+  transition:background-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--accent);color:#1C1005}
+.btn-primary:hover{background:#B45309;color:#FFF7ED}
+.btn-ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn-ghost:hover{background:var(--surface-warm)}
+.hero-note{font-size:14px;color:var(--ink-3);margin-top:16px}
+
+/* Sun-arc dial — signature detail: the day's sun path */
+.sun-dial{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);
+  padding:24px;box-shadow:0 1px 2px rgba(28,43,26,.05);
+}
+.sun-dial h2{font-size:18px;margin-bottom:4px}
+.sun-dial .dial-sub{font-size:14px;color:var(--ink-3);margin-bottom:16px}
+.sun-dial svg{width:100%;height:auto;display:block}
+.dial-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.dial-stat{padding:0}
+.dial-stat .v{font-family:var(--font-display);font-size:20px;font-weight:600}
+.dial-stat .l{font-size:13px;color:var(--ink-2);margin-top:2px}
+
+/* ============ Calculator ============ */
+.calc{
+  display:grid;grid-template-columns:380px 1fr;gap:24px;align-items:start;
+  padding:8px 0 48px;
+}
+.panel{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);
+  padding:24px;box-shadow:0 1px 2px rgba(28,43,26,.05);
+}
+.panel h2{font-size:20px;margin-bottom:4px}
+.panel .panel-sub{font-size:14px;color:var(--ink-3);margin-bottom:20px}
+.mode-toggle{
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface-warm);
+  border:1px solid var(--line);border-radius:var(--radius-control);padding:4px;margin-bottom:20px;
+}
+.mode-toggle button{
+  border:none;background:transparent;font-family:var(--font-body);font-size:15px;font-weight:600;
+  color:var(--ink-2);padding:10px 8px;border-radius:8px;cursor:pointer;
+  transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease);
+}
+.mode-toggle button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(28,43,26,.12)}
+.field{margin-bottom:20px}
+.field-last{margin-bottom:0}
+.field-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.field-head label{font-weight:600;font-size:15px}
+.field-head .field-val{font-family:var(--font-display);font-weight:600;font-size:17px;color:var(--ink);white-space:nowrap}
+input[type="range"]{
+  width:100%;height:6px;border-radius:3px;background:var(--line);
+  -webkit-appearance:none;appearance:none;outline:none;cursor:pointer;
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;
+  background:var(--green);border:3px solid var(--surface);
+  box-shadow:0 1px 4px rgba(28,43,26,.3);cursor:pointer;
+}
+input[type="range"]::-moz-range-thumb{
+  width:16px;height:16px;border-radius:50%;background:var(--green);
+  border:3px solid var(--surface);box-shadow:0 1px 4px rgba(28,43,26,.3);cursor:pointer;
+}
+input[type="range"]:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+.range-row{display:flex;align-items:center;gap:12px}
+.range-row input[type="number"]{
+  width:110px;flex:none;padding:10px 12px;font-family:var(--font-body);font-size:15px;
+  border:1px solid var(--line);border-radius:var(--radius-control);
+  background:var(--bg);color:var(--ink);
+}
+.range-row input[type="number"]:focus{outline:2px solid var(--green);outline-offset:1px;border-color:var(--green)}
+.range-row .unit{font-size:14px;color:var(--ink-3);white-space:nowrap}
+.field .hint{font-size:13px;color:var(--ink-3);margin-top:6px}
+.field .hint b{color:var(--ink-2);font-weight:600}
+
+/* Results */
+.results{display:flex;flex-direction:column;gap:24px}
+.payback-hero{
+  background:var(--green-deep);color:#EAF5EC;border-radius:var(--radius-card);
+  padding:28px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between;
+}
+[data-theme="dark"] .payback-hero{background:#1E3A24}
+.payback-hero .ph-label{font-size:15px;color:#B9D9BE}
+#paybackMonths{margin-top:4px}
+.payback-hero .ph-big{font-family:var(--font-display);font-size:clamp(36px,5vw,52px);font-weight:600;line-height:1.1}
+.payback-hero .ph-big small{font-size:22px;font-weight:600}
+.payback-hero .ph-side{font-size:15px;color:#D8EAD9;max-width:300px}
+.payback-hero .ph-side b{color:#FFFFFF}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px}
+.stat{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);
+  padding:20px;box-shadow:0 1px 2px rgba(28,43,26,.05);
+}
+.stat .s-label{font-size:14px;color:var(--ink-2);font-weight:600;display:flex;align-items:center;gap:6px}
+.stat .s-value{font-family:var(--font-display);font-size:30px;font-weight:600;margin-top:8px;line-height:1.15}
+.stat .s-value small{font-size:16px;font-weight:600;color:var(--ink-2)}
+.stat .s-sub{font-size:13px;color:var(--ink-3);margin-top:6px}
+.stat:first-child .s-value{font-size:36px;color:var(--green-deep)}
+.summary-strip{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);
+  padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px 24px;font-size:14px;color:var(--ink-2);
+}
+.summary-strip b{color:var(--ink);font-weight:600}
+.backup-note{
+  background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--green);
+  border-radius:var(--radius-card);padding:16px 20px;font-size:15px;color:var(--ink-2);
+}
+.backup-note b{color:var(--ink)}
+.backup-note b{font-weight:600}
+
+/* Chart */
+.chart-card{padding:24px}
+.chart-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.chart-head h2{font-size:20px}
+.chart-legend{display:flex;gap:20px;font-size:13px;color:var(--ink-2);flex-wrap:wrap}
+.legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.chart-wrap{width:100%;overflow-x:auto}
+.chart-wrap svg{min-width:520px;width:100%;height:auto;display:block}
+.chart-foot{font-size:13px;color:var(--ink-3);margin-top:12px}
+.chart-foot b{color:var(--ink-2)}
+
+/* Assumptions + slabs */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding-top:48px;padding-bottom:48px}
+.assume-list{list-style:none}
+.assume-list li{
+  display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;
+}
+.assume-list li:last-child{border-bottom:none}
+.assume-list .a-num{
+  flex:none;width:28px;height:28px;border-radius:50%;background:var(--green-soft);
+  color:var(--green-deep);font-weight:600;font-size:14px;
+  display:flex;align-items:center;justify-content:center;font-family:var(--font-display);
+}
+.assume-list b{font-weight:600}
+table.slab{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+table.slab th,table.slab td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+table.slab th{color:var(--ink-3);font-weight:600;font-size:13px}
+table.slab td:last-child,table.slab th:last-child{text-align:right}
+table.slab tr:last-child td{border-bottom:none}
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.slab-panel{margin-bottom:24px}
+.info-col{display:flex;flex-direction:column}
+.slab-hint{font-size:13px;color:var(--ink-3);margin-top:12px}
+.faq details:last-child{border-bottom:none}
+.faq summary{cursor:pointer;font-weight:600;font-size:15px;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";float:right;color:var(--ink-2);font-weight:600}
+.faq details[open ] summary::after{content:"–"}
+.faq p{font-size:15px;color:var(--ink-2);margin-top:8px;max-width:62ch}
+
+/* Verify banner + footer */
+.verify-banner{
+  background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:var(--radius-card);padding:20px 24px;margin-bottom:48px;
+  display:flex;gap:16px;align-items:flex-start;
+}
+.verify-banner .vb-icon{flex:none;width:40px;height:40px;border-radius:50%;background:var(--green-soft);color:var(--green-deep);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600;font-size:20px}
+.verify-banner h2{font-size:18px;margin-bottom:4px}
+.verify-banner p{font-size:15px;color:var(--ink-2);max-width:70ch}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;font-size:14px;color:var(--ink-3)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+
+/* Entrance: one short fade-rise only */
+@media (prefers-reduced-motion: no-preference){
+  .hero,.calc,.chart-card{animation:rise var(--dur-med) var(--ease) both}
+  .calc{animation-delay:80ms}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+}
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;gap:24px;padding:32px 0 24px}
+  .calc{grid-template-columns:1fr}
+  .info-grid{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .topbar-inner{padding:12px 16px}
+  .topbar nav a{display:none}
+  .brand small{display:none}
+  .wrap{padding:0 16px}
+  .panel,.sun-dial,.chart-card{padding:20px}
+  .payback-hero{padding:20px}
+  .dial-stats{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#" aria-label="সোলার ROI ক্যালকুলেটর — হোম">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="6" fill="#D97706"/><g stroke="#D97706" stroke-width="2" stroke-linecap="round"><line x1="14" y1="1" x2="14" y2="5"/><line x1="14" y1="23" x2="14" y2="27"/><line x1="1" y1="14" x2="5" y2="14"/><line x1="23" y1="14" x2="27" y2="14"/><line x1="4.8" y1="4.8" x2="7.6" y2="7.6"/><line x1="20.4" y1="20.4" x2="23.2" y2="23.2"/><line x1="23.2" y1="4.8" x2="20.4" y2="7.6"/><line x1="7.6" y1="20.4" x2="4.8" y2="23.2"/></g></svg>
+      সোলার ROI <small>বাংলাদেশ</small>
+    </a>
+    <nav aria-label="প্রধান">
+      <a href="#calculator">ক্যালকুলেটর</a>
+      <a href="#chart">সঞ্চয়ের চার্ট</a>
+      <a href="#assumptions">ধারণা</a>
+      <a href="#faq">প্রশ্নোত্তর</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="ডার্ক মোড চালু বা বন্ধ করুন">অন্ধকার মোড</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Hero -->
+  <section class="hero">
+    <div>
+      <span class="hero-eyebrow">ঢাকার ছাদের জন্য হিসাব</span>
+      <h1>ছাদে <span class="sun-word">সোলার</span> বসালে<br>খরচ কত দিনে উঠবে?</h1>
+      <p class="lede">ছাদের আয়তন বা প্যানেলের ক্ষমতা আর মাসের বিদ্যুৎ বিল দিলেই দেখে নাও — মাসে কত বাঁচবে, কত বছরে পেব্যাক হবে, আর ২৫ বছরে মোট কত সাশ্রয় হবে।</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#calculator">হিসাব শুরু করো</a>
+        <a class="btn btn-ghost" href="#assumptions">ধারণাগুলো দেখো</a>
+      </div>
+      <p class="hero-note">সব সংখ্যা আনুমানিক। রেট আর দাম পরিবর্তন হতে পারে — কেনার আগে সাপ্লায়ারের কাছে যাচাই করো।</p>
+    </div>
+
+    <!-- Signature moment: sun-path dial -->
+    <div class="sun-dial" role="img" aria-label="ঢাকায় দিনে গড়ে ৪ দশমিক ৫ পিক সান আওয়ার">
+      <h2>ঢাকার এক দিনের রোদ</h2>
+      <p class="dial-sub">পিক সান আওয়ার — হিসাবের মূল ধারণা</p>
+      <svg viewBox="0 0 320 150" aria-hidden="true">
+        <path d="M20 130 A 140 120 0 0 1 300 130" fill="none" stroke="#FDEBC8" stroke-width="10" stroke-linecap="round"/>
+        <path d="M20 130 A 140 120 0 0 1 300 130" fill="none" stroke="#D97706" stroke-width="4" stroke-linecap="round" stroke-dasharray="4 7"/>
+        <circle cx="160" cy="14" r="16" fill="#F59E0B"/>
+        <circle cx="160" cy="14" r="24" fill="none" stroke="#FDE68A" stroke-width="3"/>
+        <line x1="20" y1="130" x2="300" y2="130" stroke="#15803D" stroke-width="3" stroke-linecap="round"/>
+        <text x="20" y="148" font-size="11" fill="#7A8778">ভোর ৬টা</text>
+        <text x="140" y="148" font-size="11" fill="#7A8778">দুপুর ১২টা</text>
+        <text x="272" y="148" font-size="11" fill="#7A8778">সন্ধ্যা ৬টা</text>
+        <text x="160" y="52" font-size="12" font-weight="600" fill="#92400E" text-anchor="middle">দুপুরের রোদ সবচেয়ে জোরালো</text>
+      </svg>
+      <div class="dial-stats">
+        <div class="dial-stat"><div class="v num">৪.৫ ঘণ্টা</div><div class="l">পিক সান আওয়ার / দিন</div></div>
+        <div class="dial-stat"><div class="v num">~৭৮%</div><div class="l">সিস্টেম দক্ষতা (ডিরেট)</div></div>
+        <div class="dial-stat"><div class="v num">২৫ বছর</div><div class="l">প্যানেলের আয়ুষ্কাল</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Calculator -->
+  <section class="calc" id="calculator">
+    <div class="panel" aria-labelledby="inputsTitle">
+      <h2 id="inputsTitle">তোমার তথ্য দাও</h2>
+      <p class="panel-sub">স্লাইডার টানো বা সংখ্যা লিখো — ফলাফল সাথে সাথে বদলাবে।</p>
+
+      <div class="mode-toggle" role="group" aria-label="ইনপুটের ধরন">
+        <button type="button" id="modeArea" aria-pressed="true">ছাদের আয়তন</button>
+        <button type="button" id="modeKw" aria-pressed="false">প্যানেল ক্ষমতা</button>
+      </div>
+
+      <div class="field" id="fieldArea">
+        <div class="field-head"><label for="areaRange">ছাদের আয়তন</label><span class="field-val num" id="areaVal">৩০০ বর্গফুট</span></div>
+        <div class="range-row">
+          <input type="range" id="areaRange" min="100" max="2000" step="10" value="300" aria-label="ছাদের আয়তন, বর্গফুট">
+          <input type="number" id="areaNum" min="100" max="2000" step="10" value="300" aria-label="ছাদের আয়তন সংখ্যায়">
+          <span class="unit">বর্গফুট</span>
+        </div>
+        <p class="hint">প্রতি <b>১ kW</b> প্যানেলের জন্য প্রায় <b>১০০ বর্গফুট</b> ছাদ লাগে</p>
+      </div>
+
+      <div class="field" id="fieldKw" hidden>
+        <div class="field-head"><label for="kwRange">প্যানেল ক্ষমতা</label><span class="field-val num" id="kwVal">৩.০ kW</span></div>
+        <div class="range-row">
+          <input type="range" id="kwRange" min="1" max="20" step="0.5" value="3" aria-label="প্যানেল ক্ষমতা, কিলোওয়াট">
+          <input type="number" id="kwNum" min="1" max="20" step="0.5" value="3" aria-label="প্যানেল ক্ষমতা সংখ্যায়">
+          <span class="unit">kW</span>
+        </div>
+        <p class="hint">৩ kW মানে প্রায় <b id="panelCountHint">৬টি</b> ৫৫০W প্যানেল</p>
+      </div>
+
+      <div class="field">
+        <div class="field-head"><label for="costRange">সিস্টেমের খরচ (প্রতি kW)</label><span class="field-val num" id="costVal">৳৯০,০০০</span></div>
+        <div class="range-row">
+          <input type="range" id="costRange" min="60000" max="120000" step="5000" value="90000" aria-label="প্রতি কিলোওয়াট খরচ, টাকা">
+          <input type="number" id="costNum" min="60000" max="120000" step="5000" value="90000" aria-label="প্রতি কিলোওয়াট খরচ সংখ্যায়">
+          <span class="unit">৳/kW</span>
+        </div>
+        <p class="hint">ইনস্টলসহ বাজারে প্রায় ৳৮০,০০০–৳১,০০,০০০ / kW</p>
+      </div>
+
+      <div class="field">
+        <div class="field-head"><label for="billRange">মাসের বিদ্যুৎ বিল</label><span class="field-val num" id="billVal">৳৩,০০০</span></div>
+        <div class="range-row">
+          <input type="range" id="billRange" min="500" max="20000" step="100" value="3000" aria-label="মাসের বিদ্যুৎ বিল, টাকা">
+          <input type="number" id="billNum" min="500" max="20000" step="100" value="3000" aria-label="মাসের বিদ্যুৎ বিল সংখ্যায়">
+          <span class="unit">৳/মাস</span>
+        </div>
+        <p class="hint">তোমার মাসে প্রায় <b id="unitsHint" class="num">৩৫৩ ইউনিট</b> খরচ হয় (বিল ÷ ট্যারিফ)</p>
+      </div>
+
+      <div class="field">
+        <div class="field-head"><label for="tariffRange">গড় ট্যারিফ</label><span class="field-val num" id="tariffVal">৳৮.৫০ / ইউনিট</span></div>
+        <div class="range-row">
+          <input type="range" id="tariffRange" min="5" max="15" step="0.5" value="8.5" aria-label="গড় ট্যারিফ, টাকা প্রতি ইউনিট">
+          <input type="number" id="tariffNum" min="5" max="15" step="0.5" value="8.5" aria-label="গড় ট্যারিফ সংখ্যায়">
+          <span class="unit">৳/ইউনিট</span>
+        </div>
+        <p class="hint">আবাসিক স্ল্যাব মিলিয়ে গড় — নিচে স্ল্যাবের তালিকা আছে</p>
+      </div>
+
+      <div class="field">
+        <div class="field-head"><label for="battRange">ব্যাটারি (হাইব্রিড ব্যাকআপ)</label><span class="field-val num" id="battVal">৫ kWh</span></div>
+        <div class="range-row">
+          <input type="range" id="battRange" min="0" max="10" step="1" value="5" aria-label="ব্যাটারির আকার, কিলোওয়াট ঘণ্টা">
+          <input type="number" id="battNum" min="0" max="10" step="1" value="5" aria-label="ব্যাটারির আকার সংখ্যায়">
+          <span class="unit">kWh</span>
+        </div>
+        <p class="hint">০ মানে শুধু অন-গ্রিড — লোডশেডিংয়ে ব্যাকআপ নেই</p>
+      </div>
+
+      <div class="field field-last">
+        <div class="field-head"><label for="loadRange">জরুরি লোড (ফ্যান + লাইট + রাউটার)</label><span class="field-val num" id="loadVal">৪০০ W</span></div>
+        <div class="range-row">
+          <input type="range" id="loadRange" min="100" max="1000" step="50" value="400" aria-label="জরুরি লোড, ওয়াট">
+          <input type="number" id="loadNum" min="100" max="1000" step="50" value="400" aria-label="জরুরি লোড সংখ্যায়">
+          <span class="unit">W</span>
+        </div>
+        <p class="hint">লোডশেডিংয়ের সময় যেসব জিনিস চালু রাখতে চাও, তার মোট ওয়াট</p>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="results" aria-live="polite">
+      <div class="payback-hero">
+        <div>
+          <div class="ph-label">খরচ উঠতে সময় লাগবে</div>
+          <div class="ph-big num" id="paybackBig">৭.৫ <small>বছর</small></div>
+          <div class="ph-label num" id="paybackMonths">প্রায় ৯০ মাস</div>
+        </div>
+        <p class="ph-side">মোট খরচ <b class="num" id="totalCostHero">৳২,৭০,০০০</b> — এরপর প্রতি মাসের সাশ্রয়টাই তোমার লাভ।</p>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat">
+          <div class="s-label">মাসিক সাশ্রয়</div>
+          <div class="s-value num" id="monthlySave">৳২,৬৮৫</div>
+          <div class="s-sub">বিল থেকে এতটুকু কমবে</div>
+        </div>
+        <div class="stat">
+          <div class="s-label">বার্ষিক সাশ্রয়</div>
+          <div class="s-value num" id="yearlySave">৳৩২,২২২</div>
+          <div class="s-sub">প্রথম বছরের হিসাব</div>
+        </div>
+        <div class="stat">
+          <div class="s-label">২৫ বছরে মোট সাশ্রয়</div>
+          <div class="s-value num" id="lifeSave">৳১২,৫১,৭০১</div>
+          <div class="s-sub">খরচ বাদে নিট লাভ <span class="num" id="netProfit">৳৯,৮১,৭০১</span></div>
+        </div>
+        <div class="stat">
+          <div class="s-label">CO₂ কমবে (প্রতি বছর)</div>
+          <div class="s-value num" id="co2Save">২.৫ <small>টন</small></div>
+          <div class="s-sub">প্রায় <span class="num" id="treeEq">১১৫টি</span> গাছ লাগানোর সমান</div>
+        </div>
+      </div>
+
+      <div class="summary-strip" id="summaryStrip">
+        <span>ক্ষমতা: <b class="num" id="sumKw">৩.০ kW</b></span>
+        <span>প্যানেল: <b class="num" id="sumPanels">৬টি × ৫৫০W</b></span>
+        <span>মাসে উৎপাদন: <b class="num" id="sumGen">৩১৬ ইউনিট</b></span>
+        <span>মোট খরচ: <b class="num" id="sumCost">৳২,৭০,০০০</b></span>
+        <span>ছাদ লাগবে: <b class="num" id="sumArea">৩০০ বর্গফুট</b></span>
+      </div>
+
+      <div class="backup-note" id="backupNote">
+        <b class="num" id="backupHours">প্রায় ১০ ঘণ্টা</b> — <span id="backupText">৫ kWh ব্যাটারি দিয়ে ৪০০W জরুরি লোড লোডশেডিংয়ে চলবে।</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Chart -->
+  <section class="panel chart-card" id="chart" aria-labelledby="chartTitle">
+    <div class="chart-head">
+      <h2 id="chartTitle">২৫ বছরের সঞ্চয় বনাম খরচ</h2>
+      <div class="chart-legend">
+        <span><i class="legend-dot" style="background:#15803D"></i>মোট সঞ্চয় (ক্রমযোজিত)</span>
+        <span><i class="legend-dot" style="background:#D97706"></i>সিস্টেমের খরচ</span>
+        <span><i class="legend-dot" style="background:#92400E"></i>পেব্যাক পয়েন্ট</span>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <svg id="chartSvg" viewBox="0 0 900 360" role="img" aria-label="ক্রমযোজিত সঞ্চয়ের চার্ট — খরচের রেখা অতিক্রম করার জায়গায় পেব্যাক চিহ্নিত">
+        <g id="chartGrid"></g>
+        <g id="chartLines"></g>
+        <g id="chartLabels"></g>
+      </svg>
+    </div>
+    <p class="chart-foot">দুই রেখা যেখানে মিলেছে, সেখানেই <b>পেব্যাক</b> — <span id="chartPaybackText" class="num">প্রায় ৭.৫ বছরে</span>। তারপরের প্রতিটা বছরের সঞ্চয়ই নিট লাভ। ট্যারিফ বছরে ৪% বাড়বে ধরা হয়েছে, প্যানেলের দক্ষতা বছরে ০.৫% কমবে।</p>
+  </section>
+
+  <!-- Assumptions + slabs + FAQ -->
+  <section class="info-grid" id="assumptions">
+    <div class="panel">
+      <h2>হিসাবের ধারণাগুলো</h2>
+      <p class="panel-sub">হিসাবটা যেসব ধারণার উপর দাঁড়িয়ে আছে</p>
+      <ul class="assume-list">
+        <li><span class="a-num">১</span><span>ঢাকায় গড় <b>৪.৫ পিক সান আওয়ার</b> প্রতিদিন</span></li>
+        <li><span class="a-num">২</span><span>সিস্টেম দক্ষতা <b>৭৮%</b> — ধুলো, গরম আর ইনভার্টার লস ধরে</span></li>
+        <li><span class="a-num">৩</span><span>ইনস্টলসহ খরচ <b>৳৮০,০০০–৳১,০০,০০০ / kW</b></span></li>
+        <li><span class="a-num">৪</span><span>প্রতি ১ kW-এ ছাদ লাগে প্রায় <b>১০০ বর্গফুট</b></span></li>
+        <li><span class="a-num">৫</span><span>গ্রিডের CO₂ ফ্যাক্টর <b>০.৬৭ kg / kWh</b>; ১টি গাছ বছরে ~২২ kg CO₂ শোষে</span></li>
+        <li><span class="a-num">৬</span><span>ব্যাটারির ব্যবহারযোগ্য অংশ <b>৮০%</b>; প্যানেলের আয়ু <b>২৫ বছর</b></span></li>
+        <li><span class="a-num">৭</span><span>ট্যারিফ বছরে <b>৪%</b> বাড়বে ধরা হয়েছে; নেট মিটারিংয়ে বাড়তি বিদ্যুৎ বিক্রির টাকা হিসাবে ধরা হয়নি — তাই হিসাবটা রক্ষণশীল</span></li>
+      </ul>
+    </div>
+
+    <div class="info-col">
+      <div class="panel slab-panel">
+        <h2>আবাসিক ট্যারিফ স্ল্যাব</h2>
+        <p class="panel-sub">DPDC / DESCO আবাসিক গ্রাহক, প্রতি ইউনিট</p>
+        <table class="slab">
+          <thead><tr><th>মাসিক ব্যবহার</th><th>টাকা / ইউনিট</th></tr></thead>
+          <tbody>
+            <tr><td>০–৭৫ ইউনিট</td><td class="num">৳৪.৮৫</td></tr>
+            <tr><td>৭৬–২০০ ইউনিট</td><td class="num">৳৭.২০</td></tr>
+            <tr><td>২০১–৩০০ ইউনিট</td><td class="num">৳৭.৫৯</td></tr>
+            <tr><td>৩০১–৪০০ ইউনিট</td><td class="num">৳৮.০২</td></tr>
+            <tr><td>৪০১–৬০০ ইউনিট</td><td class="num">৳১২.৬৭</td></tr>
+            <tr><td>৬০০+ ইউনিট</td><td class="num">৳১৪.৬১</td></tr>
+          </tbody>
+        </table>
+        <p class="slab-hint">বিল বেশি হলে গড় ট্যারিফও বেশি — তাই বড় বিলের বাড়িতে সোলারের পেব্যাক তুলনামূলক কম হয়।</p>
+      </div>
+
+      <div class="panel faq" id="faq">
+        <h2>সচরাচর প্রশ্ন</h2>
+        <details>
+          <summary>সোলার কি লোডশেডিংয়ে চলবে?</summary>
+          <p>শুধু অন-গ্রিড সিস্টেম লোডশেডিংয়ে বন্ধ হয়ে যায়। ব্যাকআপ চাইলে হাইব্রিড ইনভার্টার + ব্যাটারি লাগবে — উপরের ব্যাটারি স্লাইডার দিয়ে ব্যাকআপের ঘণ্টা দেখে নাও।</p>
+        </details>
+        <details>
+          <summary>বাড়তি বিদ্যুৎ কি বিক্রি করা যায়?</summary>
+          <p>নেট মিটারিংয়ে বাড়তি ইউনিট গ্রিডে গেলে বিল থেকে কাটা যায়। এই হিসাবে সেই টাকা ধরা হয়নি, তাই আসল সাশ্রয় এর চেয়ে কিছুটা বেশিও হতে পারে — তবে নেট মিটারিংয়ের নিয়ম ও রেট সাপ্লায়ারের কাছে যাচাই করে নিও।</p>
+        </details>
+        <details>
+          <summary>প্যানেল কতদিন চলবে?</summary>
+          <p>সাধারণত ২৫ বছরের ওয়ারেন্টি থাকে, দক্ষতা বছরে প্রায় ০.৫% করে কমে। ২৫ বছর পরেও প্যানেল চলে, তবে কিছুটা কম বিদ্যুৎ দেয়।</p>
+        </details>
+        <details>
+          <summary>মেঘলা দিনে কি বিদ্যুৎ হবে?</summary>
+          <p>হবে, তবে কম। বর্ষায় উৎপাদন শীতের রোদেলা দিনের চেয়ে কমে — ৪.৫ পিক সান আওয়ারটা সারা বছরের গড়।</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Verify banner -->
+  <section class="verify-banner" aria-label="যাচাই করার অনুরোধ">
+    <div class="vb-icon" aria-hidden="true">!</div>
+    <div>
+      <h2>কিনার আগে যাচাই করো</h2>
+      <p>রেট আর দাম পরিবর্তন হতে পারে — কেনার আগে সাপ্লায়ারের কাছে যাচাই করো। প্যানেলের ব্র্যান্ড, ওয়ারেন্টি, ইনভার্টার আর ইনস্টলেশনের খরচ লিখিতভাবে নাও। এই পাতার সব হিসাব আনুমানিক, কোনো অফিসিয়াল রেট নয়।</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>সোলার ROI ক্যালকুলেটর — বাংলাদেশ</span>
+    <span>তৈরি: ২০২৬</span>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* ---------- Model (all assumptions labelled আনুমানিক on the page) ---------- */
+const PSH = 4.5;            // peak sun hours / day, Dhaka
+const DERATE = 0.78;        // system efficiency
+const SQFT_PER_KW = 100;
+const PANEL_W = 550;
+const CO2_PER_KWH = 0.67;   // kg
+const TREE_KG_YEAR = 22;
+const TARIFF_ESCALATION = 0.04;
+const DEGRADATION = 0.005;
+const LIFE_YEARS = 25;
+const BATTERY_USABLE = 0.8;
+
+const bn = new Intl.NumberFormat("bn-BD");
+const bn1 = new Intl.NumberFormat("bn-BD", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const bn2 = new Intl.NumberFormat("bn-BD", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const fmtTaka = n => "৳" + bn.format(Math.round(n));
+const fmtNum = n => bn.format(Math.round(n));
+
+function compute(s){
+  const kw = s.kw;
+  const totalCost = kw * s.costPerKw;
+  const genMonth = kw * PSH * 30 * DERATE;          // kWh / month
+  const unitsMonth = s.bill / s.tariff;              // kWh / month consumed
+  const offsetMonth = Math.min(genMonth, unitsMonth);
+  const monthlySave = offsetMonth * s.tariff;
+  const yearlySave = monthlySave * 12;
+  const annualGen = genMonth * 12;
+  const co2Year = annualGen * CO2_PER_KWH / 1000;   // tonnes
+  const trees = annualGen * CO2_PER_KWH / TREE_KG_YEAR;
+  const panels = Math.ceil(kw * 1000 / PANEL_W);
+  const area = kw * SQFT_PER_KW;
+
+  // Cumulative savings with tariff escalation + panel degradation
+  const cum = [0];
+  let running = 0;
+  for (let y = 1; y <= LIFE_YEARS; y++){
+    const yearSave = yearlySave * Math.pow(1 + TARIFF_ESCALATION, y - 1) * Math.pow(1 - DEGRADATION, y - 1);
+    running += yearSave;
+    cum.push(running);
+  }
+  const lifeSave = cum[LIFE_YEARS];
+  const netProfit = lifeSave - totalCost;
+  // Payback: first year where cumulative >= cost (linear interpolation within that year)
+  let payback = null;
+  for (let y = 1; y <= LIFE_YEARS; y++){
+    if (cum[y] >= totalCost){
+      const prev = cum[y - 1];
+      const frac = totalCost - prev > 0 ? (totalCost - prev) / (cum[y] - prev) : 0;
+      payback = (y - 1) + frac;
+      break;
+    }
+  }
+  if (payback === null) payback = Infinity;
+  const backupHours = s.battery > 0 && s.load > 0 ? (s.battery * BATTERY_USABLE * 1000) / s.load : 0;
+  return {kw, totalCost, genMonth, unitsMonth, offsetMonth, monthlySave, yearlySave,
+    annualGen, co2Year, trees, panels, area, cum, lifeSave, netProfit, payback, backupHours};
+}
+
+/* ---------- State + wiring ---------- */
+const $ = id => document.getElementById(id);
+const state = { mode: "area", kw: 3, costPerKw: 90000, bill: 3000, tariff: 8.5, battery: 5, load: 400 };
+
+function pair(rangeId, numId, get, set){
+  const r = $(rangeId), n = $(numId);
+  const sync = v => { r.value = v; n.value = v; };
+  r.addEventListener("input", () => { set(parseFloat(r.value)); });
+  n.addEventListener("input", () => {
+    const v = parseFloat(n.value);
+    if (Number.isFinite(v)) set(Math.min(Math.max(v, parseFloat(n.min)), parseFloat(n.max)));
+  });
+  return sync;
+}
+
+let syncArea, syncKw, syncCost, syncBill, syncTariff, syncBatt, syncLoad;
+
+function setKw(v){
+  state.kw = v;
+  syncKw(v);
+  syncArea(Math.round(v * SQFT_PER_KW / 10) * 10);
+  render();
+}
+function setArea(v){
+  const kw = v / SQFT_PER_KW;
+  state.kw = kw;
+  syncArea(v);
+  syncKw(kw);
+  render();
+}
+
+function init(){
+  // URL params (shareable presets)
+  const q = new URLSearchParams(location.search);
+  const qp = (k, d) => { const v = parseFloat(q.get(k)); return Number.isFinite(v) ? v : d; };
+  state.kw = qp("kw", 3);
+  state.costPerKw = qp("cost", 90000);
+  state.bill = qp("bill", 3000);
+  state.tariff = qp("tariff", 8.5);
+  state.battery = qp("battery", 5);
+  state.load = qp("load", 400);
+  if (q.get("mode") === "kw") state.mode = "kw";
+
+  syncArea = pair("areaRange", "areaNum", () => state.kw * SQFT_PER_KW, setArea);
+  syncKw = pair("kwRange", "kwNum", () => state.kw, setKw);
+  syncCost = pair("costRange", "costNum", () => state.costPerKw, v => { state.costPerKw = v; render(); });
+  syncBill = pair("billRange", "billNum", () => state.bill, v => { state.bill = v; render(); });
+  syncTariff = pair("tariffRange", "tariffNum", () => state.tariff, v => { state.tariff = v; render(); });
+  syncBatt = pair("battRange", "battNum", () => state.battery, v => { state.battery = v; render(); });
+  syncLoad = pair("loadRange", "loadNum", () => state.load, v => { state.load = v; render(); });
+
+  syncArea(state.kw * SQFT_PER_KW);
+  syncKw(state.kw);
+  syncCost(state.costPerKw);
+  syncBill(state.bill);
+  syncTariff(state.tariff);
+  syncBatt(state.battery);
+  syncLoad(state.load);
+
+  $("modeArea").addEventListener("click", () => setMode("area"));
+  $("modeKw").addEventListener("click", () => setMode("kw"));
+  setMode(state.mode);
+
+  $("themeBtn").addEventListener("click", () => {
+    const dark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.documentElement.setAttribute("data-theme", dark ? "" : "dark");
+    $("themeBtn").textContent = dark ? "অন্ধকার মোড" : "আলো মোড";
+  });
+  if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches){
+    document.documentElement.setAttribute("data-theme", "dark");
+    $("themeBtn").textContent = "আলো মোড";
+  }
+  render();
+}
+
+function setMode(m){
+  state.mode = m;
+  $("modeArea").setAttribute("aria-pressed", m === "area" ? "true" : "false");
+  $("modeKw").setAttribute("aria-pressed", m === "kw" ? "true" : "false");
+  $("fieldArea").hidden = m !== "area";
+  $("fieldKw").hidden = m !== "kw";
+}
+
+function render(){
+  const r = compute(state);
+
+  // Input readouts
+  $("areaVal").textContent = fmtNum(state.kw * SQFT_PER_KW) + " বর্গফুট";
+  $("kwVal").textContent = bn1.format(state.kw) + " kW";
+  $("costVal").textContent = fmtTaka(state.costPerKw);
+  $("billVal").textContent = fmtTaka(state.bill);
+  $("tariffVal").textContent = "৳" + bn2.format(state.tariff) + " / ইউনিট";
+  $("battVal").textContent = bn.format(state.battery) + " kWh";
+  $("loadVal").textContent = fmtNum(state.load) + " W";
+  $("panelCountHint").textContent = fmtNum(r.panels) + "টি";
+  $("unitsHint").textContent = fmtNum(r.unitsMonth) + " ইউনিট";
+
+  // Results
+  const pb = r.payback;
+  if (Number.isFinite(pb)){
+    const years = Math.floor(pb);
+    const months = Math.round((pb - years) * 12);
+    $("paybackBig").innerHTML = bn1.format(pb) + " <small>বছর</small>";
+    $("paybackMonths").textContent = "প্রায় " + fmtNum(years * 12 + months) + " মাস";
+  } else {
+    $("paybackBig").innerHTML = "২৫+ <small>বছর</small>";
+    $("paybackMonths").textContent = "এই হিসাবে ২৫ বছরে খরচ উঠবে না — ছোট সিস্টেম বা বেশি বিলে ভালো হবে";
+  }
+  $("totalCostHero").textContent = fmtTaka(r.totalCost);
+  $("monthlySave").textContent = fmtTaka(r.monthlySave);
+  $("yearlySave").textContent = fmtTaka(r.yearlySave);
+  $("lifeSave").textContent = fmtTaka(r.lifeSave);
+  $("netProfit").textContent = fmtTaka(r.netProfit);
+  $("co2Save").innerHTML = bn1.format(r.co2Year) + " <small>টন</small>";
+  $("treeEq").textContent = fmtNum(r.trees) + "টি";
+  $("sumKw").textContent = bn1.format(r.kw) + " kW";
+  $("sumPanels").textContent = fmtNum(r.panels) + "টি × ৫৫০W";
+  $("sumGen").textContent = fmtNum(r.genMonth) + " ইউনিট";
+  $("sumCost").textContent = fmtTaka(r.totalCost);
+  $("sumArea").textContent = fmtNum(r.area) + " বর্গফুট";
+
+  if (r.backupHours > 0){
+    $("backupHours").textContent = "প্রায় " + bn1.format(r.backupHours) + " ঘণ্টা";
+    $("backupText").textContent = bn.format(state.battery) + " kWh ব্যাটারি দিয়ে " + fmtNum(state.load) + "W জরুরি লোড লোডশেডিংয়ে চলবে।";
+  } else {
+    $("backupHours").textContent = "ব্যাকআপ নেই";
+    $("backupText").textContent = "শুধু অন-গ্রিড সিস্টেম লোডশেডিংয়ে বন্ধ থাকে — ব্যাকআপ চাইলে হাইব্রিড + ব্যাটারি লাগবে।";
+  }
+
+  drawChart(r);
+  $("chartPaybackText").textContent = Number.isFinite(pb)
+    ? "প্রায় " + bn1.format(pb) + " বছরে" : "এই হিসাবে ২৫ বছরের মধ্যে নয়";
+}
+
+/* ---------- Chart: cumulative savings vs cost, payback crossover ---------- */
+function drawChart(r){
+  const W = 900, H = 360, PL = 70, PR = 24, PT = 20, PB = 44;
+  const iw = W - PL - PR, ih = H - PT - PB;
+  const maxY = Math.max(r.totalCost * 1.15, r.cum[LIFE_YEARS] * 1.05);
+  const X = y => PL + (y / LIFE_YEARS) * iw;
+  const Y = v => PT + ih - (v / maxY) * ih;
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  const gridC = dark ? "rgba(242,245,236,.12)" : "rgba(28,43,26,.10)";
+  const txtC = dark ? "#8A9784" : "#7A8778";
+  const costC = "#D97706", saveC = "#15803D";
+
+  let g = "";
+  for (let i = 0; i <= 4; i++){
+    const v = maxY * i / 4, y = Y(v);
+    g += `<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="${gridC}" stroke-width="1"/>` +
+         `<text x="${PL-8}" y="${y+4}" font-size="12" fill="${txtC}" text-anchor="end" font-family="monospace">${fmtTaka(v)}</text>`;
+  }
+  for (let y = 0; y <= LIFE_YEARS; y += 5){
+    g += `<text x="${X(y)}" y="${H-16}" font-size="12" fill="${txtC}" text-anchor="middle">${bn.format(y)} বছর</text>`;
+  }
+  $("chartGrid").innerHTML = g;
+
+  let pts = "";
+  for (let y = 0; y <= LIFE_YEARS; y++) pts += `${X(y).toFixed(1)},${Y(r.cum[y]).toFixed(1)} `;
+  let lines = `<polyline points="${pts}" fill="none" stroke="${saveC}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<line x1="${PL}" y1="${Y(r.totalCost)}" x2="${W-PR}" y2="${Y(r.totalCost)}" stroke="${costC}" stroke-width="2" stroke-dasharray="6 5"/>`;
+
+  if (Number.isFinite(r.payback)){
+    const px = X(r.payback), py = Y(r.totalCost);
+    lines += `<circle cx="${px}" cy="${py}" r="7" fill="#92400E" stroke="#FFFBEB" stroke-width="2"/>` +
+      `<text x="${Math.min(px + 12, W - 150)}" y="${Math.max(py - 12, PT + 8)}" font-size="13" font-weight="600" fill="#92400E">পেব্যাক: ${bn1.format(r.payback)} বছর</text>`;
+  }
+  $("chartLines").innerHTML = lines;
+
+  $("chartLabels").innerHTML =
+    `<text x="${W-PR}" y="${Y(r.totalCost) - 8}" font-size="12" fill="${costC}" text-anchor="end" font-weight="600">খরচ ${fmtTaka(r.totalCost)}</text>` +
+    `<text x="${W-PR}" y="${Y(r.cum[LIFE_YEARS]) - 8}" font-size="12" fill="${saveC}" text-anchor="end" font-weight="600">২৫ বছরে সঞ্চয় ${fmtTaka(r.lifeSave)}</text>`;
+}
+
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
