@@ -1,43 +1,43 @@
-# সোলার ROI ক্যালকুলেটর — বাংলাদেশ
+# Solar ROI Calculator — Bangladesh
 
-ছাদের সোলারে কত খরচ, কত সাশ্রয়, কত দিনে খরচ উঠবে — এক পাতায় হিসাব।
+How much rooftop solar costs, how much it saves, and how long it takes to pay for itself — all on one page.
 
-**লাইভ ডেমো:** GitHub Pages (main/root) থেকে চলবে — কোনো বিল্ড ধাপ নেই, `index.html` একাই সম্পূর্ণ।
+**Live demo:** https://nafiz-xd.github.io/solar-roi-bd/ — no build step, `index.html` alone is the whole app.
 
-## কী আছে
+## What's in it
 
-- **ইনপুট:** ছাদের আয়তন (বর্গফুট) বা প্যানেল ক্ষমতা (kW), প্রতি kW খরচ, মাসের বিদ্যুৎ বিল, গড় ট্যারিফ, ব্যাটারির আকার, জরুরি লোড — সব স্লাইডার + সংখ্যা ইনপুট, ফলাফল লাইভ বদলায়
-- **ফলাফল:** মাসিক সাশ্রয়, বার্ষিক সাশ্রয়, পেব্যাক সময় (বছর + মাস), ২৫ বছরের মোট সাশ্রয় ও নিট লাভ, বছরে CO₂ কমবে (টন + গাছের সমতুল্য), লোডশেডিং ব্যাকআপের ঘণ্টা
-- **চার্ট:** ২৫ বছরের ক্রমযোজিত সঞ্চয় বনাম খরচ — পেব্যাক পয়েন্ট চিহ্নিত
-- **স্ল্যাব তালিকা:** আবাসিক ট্যারিফ স্ল্যাব, FAQ, আর সব ধারণার তালিকা
-- **ডার্ক মোড:** আলাদা প্যালেট হিসেবে, সিস্টেম পছন্দ অনুযায়ী ডিফল্ট
+- **Inputs:** roof area (sq ft) or panel capacity (kW), cost per kW, monthly electricity bill, average tariff, battery size, emergency load — all sliders + number inputs, results update live
+- **Results:** monthly savings, yearly savings, payback time (years + months), 25-year total savings and net profit, yearly CO₂ reduction (tonnes + tree equivalent), load-shedding backup hours
+- **Chart:** 25-year cumulative savings vs cost — payback point marked
+- **Slab table:** residential tariff slabs, FAQ, and a list of all assumptions
+- **Dark mode:** a separate palette, defaults to your system preference
 
-## হিসাবের ধারণা (সবই আনুমানিক)
+## Calculation assumptions (all approximate)
 
-| ধারণা | মান |
+| Assumption | Value |
 |---|---|
-| পিক সান আওয়ার (ঢাকা) | ৪.৫ ঘণ্টা/দিন |
-| সিস্টেম দক্ষতা | ৭৮% |
-| ইনস্টলসহ খরচ | ৳৮০,০০০–৳১,০০,০০০ / kW |
-| ছাদ লাগে | ~১০০ বর্গফুট / kW |
-| CO₂ ফ্যাক্টর | ০.৬৭ kg / kWh |
-| ট্যারিফ বৃদ্ধি | বছরে ৪% |
-| প্যানেলের দক্ষতা হ্রাস | বছরে ০.৫% |
-| প্যানেলের আয়ু | ২৫ বছর |
-| ব্যাটারির ব্যবহারযোগ্য অংশ | ৮০% |
+| Peak sun hours (Dhaka) | 4.5 hours/day |
+| System efficiency | 78% |
+| Installed cost | ৳80,000–৳100,000 / kW |
+| Roof needed | ~100 sq ft / kW |
+| CO₂ factor | 0.67 kg / kWh |
+| Tariff increase | 4% per year |
+| Panel degradation | 0.5% per year |
+| Panel lifetime | 25 years |
+| Battery usable portion | 80% |
 
-নেট মিটারিংয়ে বাড়তি বিদ্যুৎ বিক্রির টাকা হিসাবে ধরা হয়নি — হিসাবটা ইচ্ছাকৃতভাবে রক্ষণশীল।
+Money earned by selling extra electricity through net metering is NOT counted — the calculation is deliberately conservative.
 
-> **রেট আর দাম পরিবর্তন হতে পারে — কেনার আগে সাপ্লায়ারের কাছে যাচাই করো।** এই পাতার কোনো সংখ্যাই অফিসিয়াল রেট নয়।
+> **Rates and prices can change — check with the supplier before buying.** No number on this page is an official rate.
 
-## ডিজাইন
+## Design
 
-- প্যালেট: ক্রিম ক্যানভাস `#FFFBEB`, গাঢ় সবুজ `#15803D / #14532D`, অ্যাম্বার `#D97706` (UI UX Pro Max colors.csv-এর solar/green পরিবার থেকে, নিজের মতো করে সাজানো)
-- ফন্ট: Baloo Da 2 (শিরোনাম) + Hind Siliguri (বডি) — দুটোই বাংলা সমর্থিত
-- সিগনেচার: "ঢাকার এক দিনের রোদ" সান-পাথ ডায়াল; একটাই উজ্জ্বল মুহূর্ত — পেব্যাক চার্ট
-- শেয়ারযোগ্য প্রিসেট: `?kw=5&bill=6000&tariff=8.5&cost=90000&battery=5&load=400`
+- Palette: cream canvas `#FFFBEB`, dark green `#15803D / #14532D`, amber `#D97706` (from the solar/green family in UI UX Pro Max colors.csv, arranged to taste)
+- Fonts: Baloo Da 2 (headings) + Hind Siliguri (body) — both support Bangla
+- Signature: "A day of Dhaka sun" sun-path dial; one bright moment — the payback chart
+- Shareable presets: `?kw=5&bill=6000&tariff=8.5&cost=90000&battery=5&load=400`
 
-## ফাইল
+## Files
 
-- `index.html` — সবকিছু ইনলাইন (CSS + JS), কোনো ডিপেন্ডেন্সি নেই
-- `README.md` — এই ফাইল
+- `index.html` — everything inline (CSS + JS), no dependencies
+- `README.md` — this file
